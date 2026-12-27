@@ -70,6 +70,8 @@ void showOrderDetailsDialog(BuildContext context, OrderData order) {
   );
 }
 
+
+
 Widget _detailRow(String label, String value) {
   return RichText(
     text: TextSpan(
@@ -282,7 +284,6 @@ class _MyOrdersState extends State<MyOrders> {
   @override
   void initState() {
     super.initState();
-    createMyOrders();
   }
 
   @override

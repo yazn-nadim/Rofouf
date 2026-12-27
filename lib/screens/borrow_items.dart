@@ -1,5 +1,6 @@
 import 'package:final_project/core/app_colors.dart';
 import 'package:final_project/models/book.dart';
+import 'package:final_project/models/orders.dart';
 import 'package:final_project/widgets/book_cover_thumbnail.dart';
 import 'package:flutter/material.dart';
 
@@ -10,39 +11,10 @@ class BorrowItem {
   BorrowItem({required this.book, this.count = 1, required this.returnDate});
 }
 
-List<dynamic> orderInfo = [];
-List<List<dynamic>> allOrders = [];
 
-String? orderID;
-DateTime? orderDate;
-Map<String, DateTime> bookReturnDates = {};
-DateTime? selectedReturnDate;
-bool? isOrderPaid;
-String? orderSummaryDetails;
-String? orderStatus;
-double? totalOrderPrice;
-String? orderCity;
-String? orderStreet;
+const String shamCashRofouf = '9224 5249 5932 9802';
 
-void recordOrderInformation() {
-  orderID ??= '10${allOrders.length + 1}#';
-  orderInfo = [
-    orderID,
-    orderDate,
-    Map<String, DateTime>.from(bookReturnDates),
-    selectedReturnDate,
-    isOrderPaid ?? false,
-    orderSummaryDetails ?? '',
-    orderStatus ?? 'قيد التحضير',
-    totalOrderPrice ?? 0.0,
-    orderCity ?? '',
-    orderStreet ?? '',
-  ];
 
-  allOrders.add(List<dynamic>.from(orderInfo));
-}
-
-List<List<dynamic>> getAllOrders() => allOrders;
 final List<BorrowItem> borrowingCart = [];
 
 void addBookToBorrowCart(Book book) {
@@ -55,7 +27,6 @@ void addBookToBorrowCart(Book book) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     borrowingCart.add(BorrowItem(book: book, count: 1, returnDate: today));
-    bookReturnDates[book.title] = today;
   }
 }
 
@@ -73,6 +44,8 @@ class _BorrowItemsState extends State<BorrowItems> {
   final TextEditingController _streetController = TextEditingController();
 
   String _paymentMethod = 'cash';
+  String? _shamCashName;
+  String? _shamCashReceipt;
   late List<BorrowItem> _items;
 
   DateTime get _startday {
@@ -92,14 +65,7 @@ class _BorrowItemsState extends State<BorrowItems> {
       _items.add(
         BorrowItem(book: widget.selectedBook!, count: 1, returnDate: today),
       );
-      bookReturnDates[widget.selectedBook!.title] = today;
     }
-
-    for (final item in _items) {
-      bookReturnDates.putIfAbsent(item.book.title, () => item.returnDate);
-    }
-    selectedReturnDate = _items.isNotEmpty ? _items.first.returnDate : today;
-    isOrderPaid = _paymentMethod == 'transfer';
   }
 
   @override
@@ -124,6 +90,96 @@ class _BorrowItemsState extends State<BorrowItems> {
     );
   }
 
+  void showShamCashDialog(
+    BuildContext context, {
+    required String accountNumber,
+    required double totalPrice,
+    required void Function(String name, String receipt) onConfirm,
+  }) {
+    final nameController = TextEditingController(text: _shamCashName ?? '');
+    final receiptController = TextEditingController(
+      text: _shamCashReceipt ?? '',
+    );
+    final priceText = '${totalPrice.toInt()} ل.س';
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'الدفع عبر شام كاش',
+            style: TextStyle(
+              color: AppColors.navy,
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('حساب رفوف: $accountNumber'),
+              const SizedBox(height: 8),
+              Text('المبلغ المطلوب: $priceText'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'الاسم',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: receiptController,
+                decoration: const InputDecoration(
+                  labelText: 'رقم الوصل',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text(
+                'إلغاء',
+                style: TextStyle(
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                final name = nameController.text.trim();
+                final receipt = receiptController.text.trim();
+                if (name.isEmpty || receipt.isEmpty) {
+                  _showSnack('يرجى إدخال الاسم ورقم الوصل', AppColors.danger);
+                  return;
+                }
+                Navigator.pop(dialogContext);
+                onConfirm(name, receipt);
+              },
+              child: const Text(
+                'تأكيد',
+                style: TextStyle(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickReturnDate(BorrowItem borrowBook) async {
     final firstDate = _startday;
     final safeDate = borrowBook.returnDate.isBefore(firstDate)
@@ -135,11 +191,10 @@ class _BorrowItemsState extends State<BorrowItems> {
       firstDate: firstDate,
       lastDate: firstDate.add(const Duration(days: 14)),
     );
+
     if (picked != null) {
       setState(() {
         borrowBook.returnDate = picked;
-        selectedReturnDate = picked;
-        bookReturnDates[borrowBook.book.title] = picked;
       });
     }
   }
@@ -169,42 +224,39 @@ class _BorrowItemsState extends State<BorrowItems> {
       }
     }
 
-    final currentReturnDates = <String, DateTime>{};
+    if (_paymentMethod == 'transfer' &&
+        ((_shamCashName ?? '').isEmpty || (_shamCashReceipt ?? '').isEmpty)) {
+      _showSnack('يرجى تأكيد بيانات الدفع عبر شام كاش أولاً', AppColors.danger);
+      return;
+    }
+
     for (final item in _items) {
       item.book.quantity -= item.count;
-      currentReturnDates[item.book.title] = item.returnDate;
-      bookReturnDates[item.book.title] = item.returnDate;
     }
 
     final paymentLabel = _paymentMethod == 'transfer'
-        ? 'تحويل بنكي'
+        ? 'تحويل بنكي - شام كاش ($_shamCashName / $_shamCashReceipt)'
         : 'الدفع عند الاستلام';
 
-    orderID = '10${allOrders.length + 1}#';
-    orderDate = now;
-    selectedReturnDate = _items.isNotEmpty
-        ? _items.first.returnDate
-        : _startday;
-    isOrderPaid = _paymentMethod == 'transfer';
-    totalOrderPrice = _totalPrice;
-    orderCity = city;
-    orderStreet = street;
-    orderStatus = 'قيد التحضير';
-    orderSummaryDetails =
+     OrderData order = OrderData.getNewOrder();
+
+    order.orderId = '10${orders.length + 1}#';
+    order.orderDate = now;
+
+    order.booksWithOrderDate = {
+      for (final item in _items) item.book.title: item.returnDate,
+    };
+    order.returnDate = _items.isNotEmpty ? _items.first.returnDate : _startday;
+    
+    order.isPaid=(_paymentMethod == 'transfer'&&_shamCashName!=null&&_shamCashReceipt!=null);
+    order.totalOrderPrice = _totalPrice;
+    order.orderCity = city;
+    order.orderStreet = street;
+    order.status = 'قيد التحضير';
+    order.orderDetails =
         'الكتب: ${_items.map((e) => '${e.book.title} (${e.count})').join('، ')} - الدفع: $paymentLabel';
 
-    allOrders.add([
-      orderID,
-      orderDate,
-      currentReturnDates,
-      selectedReturnDate,
-      isOrderPaid,
-      orderSummaryDetails,
-      orderStatus,
-      totalOrderPrice,
-      orderCity,
-      orderStreet,
-    ]);
+    OrderData.addOrder(order);
 
     borrowingCart.clear();
     _showSnack('تم إرسال طلب الاستعارة بنجاح', AppColors.navy);
@@ -319,7 +371,6 @@ class _BorrowItemsState extends State<BorrowItems> {
                             IconButton(
                               onPressed: () {
                                 final removedBook = _items[i].book;
-                                bookReturnDates.remove(removedBook.title);
                                 borrowingCart.removeWhere(
                                   (c) => identical(c.book, removedBook),
                                 );
@@ -440,7 +491,6 @@ class _BorrowItemsState extends State<BorrowItems> {
                       selected: _paymentMethod == 'cash',
                       onTap: () => setState(() {
                         _paymentMethod = 'cash';
-                        isOrderPaid = false;
                       }),
                     ),
                     const SizedBox(height: 10),
@@ -448,11 +498,45 @@ class _BorrowItemsState extends State<BorrowItems> {
                       title: 'تحويل بنكي',
                       icon: Icons.account_balance_outlined,
                       selected: _paymentMethod == 'transfer',
-                      onTap: () => setState(() {
-                        _paymentMethod = 'transfer';
-                        isOrderPaid = true;
-                      }),
+                      onTap: () {
+                        setState(() => _paymentMethod = 'transfer');
+                        showShamCashDialog(
+                          context,
+                          accountNumber: shamCashRofouf,
+                          totalPrice: _totalPrice,
+                          onConfirm: (name, receipt) {
+                            setState(() {
+                              _shamCashName = name;
+                              _shamCashReceipt = receipt;
+                            });
+                          },
+                        );
+                      },
                     ),
+                    if (_paymentMethod == 'transfer') ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          showShamCashDialog(
+                            context,
+                            accountNumber: shamCashRofouf,
+                            totalPrice: _totalPrice,
+                            onConfirm: (name, receipt) {
+                              setState(() {
+                                _shamCashName = name;
+                                _shamCashReceipt = receipt;
+                              });
+                            },
+                          );
+                        },
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        label: Text(
+                          _shamCashReceipt == null
+                              ? 'إدخال بيانات الدفع (شام كاش)'
+                              : 'تعديل معلومات الدفع',
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
