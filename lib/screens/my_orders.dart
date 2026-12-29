@@ -70,6 +70,8 @@ void showOrderDetailsDialog(BuildContext context, OrderData order) {
   );
 }
 
+
+
 Widget _detailRow(String label, String value) {
   return RichText(
     text: TextSpan(
