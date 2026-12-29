@@ -12,10 +12,7 @@ class BorrowItem {
 }
 
 List<OrderData> allOrders = [];
-
 const String shamCashRofouf = '9224 5249 5932 9802';
-
-
 
 OrderData _createNewOrder()
 {
@@ -43,10 +40,6 @@ void addOrder(OrderData order) {
   allOrders.add(order);
 }
 
-
-
-
-
 List<OrderData> getAllOrders() => allOrders;
 final List<BorrowItem> borrowingCart = [];
 
@@ -60,7 +53,7 @@ void addBookToBorrowCart(Book book) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     borrowingCart.add(BorrowItem(book: book, count: 1, returnDate: today));
-    order.booksWithOrderDate[book.title] = today;//=====
+    order.booksWithOrderDate[book.title] = today;
   }
 }
 
@@ -78,8 +71,8 @@ class _BorrowItemsState extends State<BorrowItems> {
   final TextEditingController _streetController = TextEditingController();
 
   String _paymentMethod = 'cash';
-  String? _shamCashName;// ============ 
-  String? _shamCashReceipt; //===========
+  String? _shamCashName; 
+  String? _shamCashReceipt;
   late List<BorrowItem> _items;
 
   DateTime get _startday {
