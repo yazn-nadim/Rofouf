@@ -11,36 +11,10 @@ class BorrowItem {
   BorrowItem({required this.book, this.count = 1, required this.returnDate});
 }
 
-List<OrderData> allOrders = [];
+
 const String shamCashRofouf = '9224 5249 5932 9802';
 
-OrderData _createNewOrder()
-{
-  
-OrderData order = OrderData(
-  orderId: '',
-  orderDate: DateTime.now(),
-  booksWithOrderDate: {},
-  isPaid: false,
-  orderDetails: '',
-  status: 'قيد التحضير',
-  returnDate: DateTime.now(),
-  totalOrderPrice: 0.0,
-  orderCity: '',
-  orderStreet: '',
-);
 
-return order;
-
-}
-
-OrderData order=_createNewOrder();
-            
-void addOrder(OrderData order) {
-  allOrders.add(order);
-}
-
-List<OrderData> getAllOrders() => allOrders;
 final List<BorrowItem> borrowingCart = [];
 
 void addBookToBorrowCart(Book book) {
@@ -53,7 +27,6 @@ void addBookToBorrowCart(Book book) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     borrowingCart.add(BorrowItem(book: book, count: 1, returnDate: today));
-    order.booksWithOrderDate[book.title] = today;
   }
 }
 
@@ -71,7 +44,7 @@ class _BorrowItemsState extends State<BorrowItems> {
   final TextEditingController _streetController = TextEditingController();
 
   String _paymentMethod = 'cash';
-  String? _shamCashName; 
+  String? _shamCashName;
   String? _shamCashReceipt;
   late List<BorrowItem> _items;
 
@@ -92,14 +65,7 @@ class _BorrowItemsState extends State<BorrowItems> {
       _items.add(
         BorrowItem(book: widget.selectedBook!, count: 1, returnDate: today),
       );
-      order.booksWithOrderDate[widget.selectedBook!.title] = today;
     }
-
-    for (final item in _items) {
-      order.booksWithOrderDate.putIfAbsent(item.book.title, () => item.returnDate);
-    }
-    order.returnDate = _items.isNotEmpty ? _items.first.returnDate : today;
-    order.isPaid = false;
   }
 
   @override
@@ -131,7 +97,9 @@ class _BorrowItemsState extends State<BorrowItems> {
     required void Function(String name, String receipt) onConfirm,
   }) {
     final nameController = TextEditingController(text: _shamCashName ?? '');
-    final receiptController = TextEditingController(text: _shamCashReceipt ?? '');
+    final receiptController = TextEditingController(
+      text: _shamCashReceipt ?? '',
+    );
     final priceText = '${totalPrice.toInt()} ل.س';
 
     showDialog(
@@ -209,12 +177,7 @@ class _BorrowItemsState extends State<BorrowItems> {
           ],
         ),
       ),
-    ).whenComplete(() {
-      Future.delayed(const Duration(milliseconds: 200), () {
-        nameController.dispose();
-        receiptController.dispose();
-      });
-    });
+    );
   }
 
   Future<void> _pickReturnDate(BorrowItem borrowBook) async {
@@ -228,11 +191,10 @@ class _BorrowItemsState extends State<BorrowItems> {
       firstDate: firstDate,
       lastDate: firstDate.add(const Duration(days: 14)),
     );
+
     if (picked != null) {
       setState(() {
         borrowBook.returnDate = picked;
-        order.returnDate = picked;
-        order.booksWithOrderDate[borrowBook.book.title] = picked;
       });
     }
   }
@@ -263,28 +225,30 @@ class _BorrowItemsState extends State<BorrowItems> {
     }
 
     if (_paymentMethod == 'transfer' &&
-        (order.isPaid != true ||
-            (_shamCashName ?? '').isEmpty ||
-            (_shamCashReceipt ?? '').isEmpty)) {
+        ((_shamCashName ?? '').isEmpty || (_shamCashReceipt ?? '').isEmpty)) {
       _showSnack('يرجى تأكيد بيانات الدفع عبر شام كاش أولاً', AppColors.danger);
       return;
     }
 
     for (final item in _items) {
       item.book.quantity -= item.count;
-      order.booksWithOrderDate[item.book.title] = item.returnDate;
     }
 
     final paymentLabel = _paymentMethod == 'transfer'
         ? 'تحويل بنكي - شام كاش ($_shamCashName / $_shamCashReceipt)'
         : 'الدفع عند الاستلام';
 
-    order.orderId = '10${allOrders.length + 1}#';
+     OrderData order = OrderData.getNewOrder();
+
+    order.orderId = '10${orders.length + 1}#';
     order.orderDate = now;
-    order.returnDate = _items.isNotEmpty
-        ? _items.first.returnDate
-        : _startday;
-    order.isPaid = _paymentMethod == 'transfer';
+
+    order.booksWithOrderDate = {
+      for (final item in _items) item.book.title: item.returnDate,
+    };
+    order.returnDate = _items.isNotEmpty ? _items.first.returnDate : _startday;
+    
+    order.isPaid=(_paymentMethod == 'transfer'&&_shamCashName!=null&&_shamCashReceipt!=null);
     order.totalOrderPrice = _totalPrice;
     order.orderCity = city;
     order.orderStreet = street;
@@ -292,9 +256,8 @@ class _BorrowItemsState extends State<BorrowItems> {
     order.orderDetails =
         'الكتب: ${_items.map((e) => '${e.book.title} (${e.count})').join('، ')} - الدفع: $paymentLabel';
 
-        addOrder(order);
-        order=_createNewOrder();
-    
+    OrderData.addOrder(order);
+
     borrowingCart.clear();
     _showSnack('تم إرسال طلب الاستعارة بنجاح', AppColors.navy);
     Navigator.pop(context);
@@ -408,7 +371,6 @@ class _BorrowItemsState extends State<BorrowItems> {
                             IconButton(
                               onPressed: () {
                                 final removedBook = _items[i].book;
-                                order.booksWithOrderDate.remove(removedBook.title);
                                 borrowingCart.removeWhere(
                                   (c) => identical(c.book, removedBook),
                                 );
@@ -529,7 +491,6 @@ class _BorrowItemsState extends State<BorrowItems> {
                       selected: _paymentMethod == 'cash',
                       onTap: () => setState(() {
                         _paymentMethod = 'cash';
-                        order.isPaid = false;
                       }),
                     ),
                     const SizedBox(height: 10),
@@ -547,7 +508,6 @@ class _BorrowItemsState extends State<BorrowItems> {
                             setState(() {
                               _shamCashName = name;
                               _shamCashReceipt = receipt;
-                              order.isPaid = true;
                             });
                           },
                         );
@@ -565,7 +525,6 @@ class _BorrowItemsState extends State<BorrowItems> {
                               setState(() {
                                 _shamCashName = name;
                                 _shamCashReceipt = receipt;
-                                order.isPaid = true;
                               });
                             },
                           );
@@ -574,7 +533,7 @@ class _BorrowItemsState extends State<BorrowItems> {
                         label: Text(
                           _shamCashReceipt == null
                               ? 'إدخال بيانات الدفع (شام كاش)'
-                              : 'تعديل معلومات الدفع', 
+                              : 'تعديل معلومات الدفع',
                         ),
                       ),
                     ],

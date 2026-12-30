@@ -2,6 +2,8 @@ import 'package:final_project/screens/borrow_items.dart';
 
 enum OrderStatus { preparing, shipped, delivered, all }
 
+List<OrderData> orders = [];
+
 class OrderData {
    String orderId;
    DateTime orderDate;
@@ -27,14 +29,30 @@ class OrderData {
     required this.orderCity,
     required this.orderStreet,
   });
+
+  
+static OrderData getNewOrder() {
+  OrderData order = OrderData(
+    orderId: '',
+    orderDate: DateTime.now(),
+    booksWithOrderDate: {},
+    isPaid: false,
+    orderDetails: '',
+    status: 'قيد التحضير',
+    returnDate: DateTime.now(),
+    totalOrderPrice: 0.0,
+    orderCity: '',
+    orderStreet: '',
+  );
+
+  return order;
 }
 
-List<OrderData> orders = [];
-
-void createMyOrders() {
-  orders.clear();
-  for (final order in getAllOrders()) {
-    orders.add(order);
-    
-  }
+static void addOrder(OrderData order) {
+  orders.add(order);
 }
+}
+
+
+
+
