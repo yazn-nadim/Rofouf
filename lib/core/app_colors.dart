@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class AppColors {
@@ -15,4 +16,9 @@ class AppColors {
   static const Color danger = Color(0xFFC53030);
   static const Color logoutRed = Color(0xFFD64545);
   static const Color logoutBorder = Color(0xFFF0C4C4);
+  static const Color coverBrown = Color(0xFF6D4C41);
+  static const Color coverTerracotta = Color(0xFFC5704A);
+  static const Color coverSteelBlue = Color(0xFF4F7CA4);
+  static const Color coverSlateBlue = Color(0xFF32527B);
+  static const Color coverForestGreen = Color(0xFF3E7C59);
 }

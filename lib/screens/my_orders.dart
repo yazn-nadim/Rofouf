@@ -9,12 +9,15 @@ class MyOrders extends StatefulWidget {
   State<MyOrders> createState() => _MyOrdersState();
 }
 
-
-String formatOrderDate(DateTime date) {
-  final year = date.year.toString();
-  final month = date.month.toString().padLeft(2, '0');
-  final day = date.day.toString().padLeft(2, '0');
-  return '$year/$month/$day';
+Color _statusColor(String status) {
+  switch (status) {
+    case 'مستلمة':
+      return AppColors.success;
+    case 'تم الارسال':
+      return AppColors.rust;
+    default:
+      return AppColors.navy;
+  }
 }
 
 void showOrderDetailsDialog(BuildContext context, OrderData order) {
@@ -23,54 +26,49 @@ void showOrderDetailsDialog(BuildContext context, OrderData order) {
 
   showDialog(
     context: context,
-    builder: (dialogContext) => Directionality(
-      textDirection: TextDirection.rtl,
-      child: AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          'تفاصيل الطلب ${order.orderId}',
-          style: const TextStyle(
-            color: AppColors.navy,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
-          ),
+    builder: (dialogContext) => AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(
+        'تفاصيل الطلب ${order.orderId}',
+        style: const TextStyle(
+          color: AppColors.navy,
+          fontWeight: FontWeight.bold,
+          fontSize: 18,
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _detailRow('المدينة:', order.orderCity),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _detailRow('المحافظة:', order.orderCity),
+          const SizedBox(height: 8),
+          _detailRow('العنوان:', '${order.orderCity} - ${order.orderStreet}'),
+          const SizedBox(height: 8),
+          _detailRow('ثمن الطلب:', priceText),
+          const SizedBox(height: 8),
+          _detailRow('حالة الدفع:', paymentText),
+          if (order.orderDetails.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
-            _detailRow('العنوان:', '${order.orderCity} - ${order.orderStreet}'),
-            const SizedBox(height: 8),
-            _detailRow('ثمن الطلب:', priceText),
-            const SizedBox(height: 8),
-            _detailRow('حالة الدفع:', paymentText),
-            if (order.orderDetails.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
-              _detailRow('التفاصيل:', order.orderDetails),
-            ],
+            _detailRow('التفاصيل:', order.orderDetails),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
-              'إغلاق',
-              style: TextStyle(
-                color: AppColors.navy,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext),
+          child: const Text(
+            'إغلاق',
+            style: TextStyle(
+              color: AppColors.navy,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
-
-
 
 Widget _detailRow(String label, String value) {
   return RichText(
@@ -91,8 +89,6 @@ Widget _detailRow(String label, String value) {
 }
 
 Widget createCard(BuildContext context, OrderData order) {
-  final entries = order.booksWithOrderDate.entries.toList();
-
   return Container(
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
     padding: const EdgeInsets.all(14),
@@ -120,7 +116,7 @@ Widget createCard(BuildContext context, OrderData order) {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  formatOrderDate(order.orderDate),
+                  formatDate(order.orderDate),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -129,13 +125,14 @@ Widget createCard(BuildContext context, OrderData order) {
                 ),
               ],
             ),
-            Container(
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
               child: Text(
                 order.status,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
+                  color: _statusColor(order.status),
                 ),
               ),
             ),
@@ -145,9 +142,9 @@ Widget createCard(BuildContext context, OrderData order) {
         ListView.builder(
           physics: const NeverScrollableScrollPhysics(),
           shrinkWrap: true,
-          itemCount: entries.length,
+          itemCount: order.items.length,
           itemBuilder: (_, i) {
-            final item = entries[i];
+            final item = order.items[i];
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
@@ -155,7 +152,7 @@ Widget createCard(BuildContext context, OrderData order) {
                 children: [
                   Expanded(
                     child: Text(
-                      item.key,
+                      '${item.title} ×${item.count}',
                       style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.navy,
@@ -166,7 +163,7 @@ Widget createCard(BuildContext context, OrderData order) {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'الارجاع: ${formatOrderDate(item.value)}',
+                    'الارجاع: ${formatDate(item.returnDate)}',
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
@@ -181,7 +178,7 @@ Widget createCard(BuildContext context, OrderData order) {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Container(
+            Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
               child: Text(
                 order.isPaid ? 'مدفوع' : 'غير مدفوع',
@@ -218,23 +215,17 @@ Widget buildOrderList(OrderStatus state) {
   switch (state) {
     case OrderStatus.delivered:
       for (final order in orders) {
-        if (order.status == 'مستلمة') {
-          filterList.add(order);
-        }
+        if (order.status == 'مستلمة') filterList.add(order);
       }
       break;
     case OrderStatus.preparing:
       for (final order in orders) {
-        if (order.status == 'قيد التحضير') {
-          filterList.add(order);
-        }
+        if (order.status == 'قيد التحضير') filterList.add(order);
       }
       break;
     case OrderStatus.shipped:
       for (final order in orders) {
-        if (order.status == 'تم الارسال' || order.status == 'تم الإرسال') {
-          filterList.add(order);
-        }
+        if (order.status == 'تم الارسال') filterList.add(order);
       }
       break;
     case OrderStatus.all:
@@ -243,26 +234,22 @@ Widget buildOrderList(OrderStatus state) {
   }
 
   if (filterList.isEmpty) {
-    return Center(
+    return const Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 84,
-              height: 84,
-              child: const Icon(
-                Icons.receipt_long_outlined,
-                size: 38,
-                color: AppColors.textMuted,
-              ),
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 42,
+              color: AppColors.textMuted,
             ),
-            const SizedBox(height: 14),
-            const Text(
+            SizedBox(height: 14),
+            Text(
               'لا توجد طلبات حالياً',
               style: TextStyle(
-                color:AppColors.textMuted,
+                color: AppColors.textMuted,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -282,53 +269,45 @@ Widget buildOrderList(OrderStatus state) {
 
 class _MyOrdersState extends State<MyOrders> {
   @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: DefaultTabController(
-        length: 4,
-        child: Scaffold(
+    return DefaultTabController(
+      length: 4,
+      child: Scaffold(
+        backgroundColor: AppColors.cream,
+        appBar: AppBar(
           backgroundColor: AppColors.cream,
-          appBar: AppBar(
-            backgroundColor: AppColors.cream,
-            centerTitle: false,
-            elevation: 0,
-            iconTheme: const IconThemeData(color: AppColors.navy),
-            title: const Text(
-              'طلباتي',
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: AppColors.navy,
-              ),
-            ),
-            bottom: const TabBar(
-              indicatorColor: AppColors.navy,
-              labelColor: AppColors.navy,
-              unselectedLabelColor: AppColors.textMuted,
-              tabs: [
-                Tab(child: Text('الكل')),
-                Tab(child: Text('قيد التحضير')),
-                Tab(child: Text('تم الارسال')),
-                Tab(child: Text('مستلمة')),
-              ],
+          centerTitle: false,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: AppColors.navy),
+          title: const Text(
+            'طلباتي',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: AppColors.navy,
             ),
           ),
-          body: SafeArea(
-            top: false,
-            child: TabBarView(
-              children: [
-                buildOrderList(OrderStatus.all),
-                buildOrderList(OrderStatus.preparing),
-                buildOrderList(OrderStatus.shipped),
-                buildOrderList(OrderStatus.delivered),
-              ],
-            ),
+          bottom: const TabBar(
+            indicatorColor: AppColors.navy,
+            labelColor: AppColors.navy,
+            unselectedLabelColor: AppColors.textMuted,
+            tabs: [
+              Tab(child: Text('الكل')),
+              Tab(child: Text('قيد التحضير')),
+              Tab(child: Text('تم الارسال')),
+              Tab(child: Text('مستلمة')),
+            ],
+          ),
+        ),
+        body: SafeArea(
+          top: false,
+          child: TabBarView(
+            children: [
+              buildOrderList(OrderStatus.all),
+              buildOrderList(OrderStatus.preparing),
+              buildOrderList(OrderStatus.shipped),
+              buildOrderList(OrderStatus.delivered),
+            ],
           ),
         ),
       ),

@@ -1,7 +1,7 @@
 import 'package:final_project/core/app_colors.dart';
 import 'package:final_project/models/book.dart';
-import 'package:final_project/widgets/book_cover_thumbnail.dart';
 import 'package:final_project/screens/details.dart';
+import 'package:final_project/widgets/book_cover_thumbnail.dart';
 import 'package:flutter/material.dart';
 
 class Favorite extends StatefulWidget {
@@ -108,7 +108,7 @@ class _FavoriteState extends State<Favorite> {
                                     book.status,
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: book.status == 'متاح'
+                                      color: book.isAvailable
                                           ? AppColors.success
                                           : AppColors.danger,
                                       fontWeight: FontWeight.bold,

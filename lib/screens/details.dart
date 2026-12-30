@@ -1,7 +1,7 @@
 import 'package:final_project/core/app_colors.dart';
 import 'package:final_project/models/book.dart';
-import 'package:final_project/widgets/book_cover_thumbnail.dart';
 import 'package:final_project/screens/borrow_items.dart';
+import 'package:final_project/widgets/book_cover_thumbnail.dart';
 import 'package:flutter/material.dart';
 
 class Details extends StatefulWidget {
@@ -16,7 +16,8 @@ class _DetailsState extends State<Details> {
   @override
   Widget build(BuildContext context) {
     final book = widget.book;
-    final canBorrow = book.quantity > 0;
+    final canBorrow = book.isAvailable;
+
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(
@@ -35,18 +36,14 @@ class _DetailsState extends State<Details> {
           ),
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: IconButton(
-              icon: Icon(
-                book.isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_border_rounded,
-                color: book.isFavorite ? AppColors.rust : AppColors.navy,
-              ),
-              onPressed: () =>
-                  setState(() => book.isFavorite = !book.isFavorite),
+          IconButton(
+            icon: Icon(
+              book.isFavorite
+                  ? Icons.favorite_rounded
+                  : Icons.favorite_border_rounded,
+              color: book.isFavorite ? AppColors.rust : AppColors.navy,
             ),
+            onPressed: () => setState(() => book.isFavorite = !book.isFavorite),
           ),
         ],
       ),
@@ -79,20 +76,11 @@ class _DetailsState extends State<Details> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          child: Text(
-                            book.category,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
+                      Text(
+                        book.category,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -133,7 +121,7 @@ class _DetailsState extends State<Details> {
                             child: _information(
                               'الحالة',
                               book.status,
-                              textColor: book.status == 'متاح'
+                              textColor: canBorrow
                                   ? AppColors.success
                                   : AppColors.danger,
                             ),

@@ -31,7 +31,10 @@ class _LoginState extends State<Login> {
     super.dispose();
   }
 
+  void _unfocus() => FocusScope.of(context).unfocus();
+
   void _resetForm(bool isNew) {
+    _unfocus();
     setState(() {
       _isNewAccount = isNew;
       _nameController.clear();
@@ -80,13 +83,69 @@ class _LoginState extends State<Login> {
     );
   }
 
+  void _submit() {
+    _unfocus();
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
+    final password = _passwordController.text.trim();
+
+    setState(() {
+      _nameError = _isNewAccount && name.isEmpty
+          ? 'الحقل فارغ، يرجى كتابة الاسم'
+          : null;
+      _phoneError = phone.isEmpty
+          ? 'الحقل فارغ، يرجى كتابة رقم الجوال'
+          : (phone.length != 10
+                ? 'رقم الجوال يجب أن يكون 10 أرقام'
+                : null);
+      _passwordError = password.isEmpty
+          ? 'الحقل فارغ، يرجى كتابة كلمة المرور'
+          : null;
+    });
+
+    if (_nameError != null || _phoneError != null || _passwordError != null) {
+      return;
+    }
+
+    if (_isNewAccount) {
+      final exists = appUsers.any((val) => val.phone == phone);
+      if (exists) {
+        setState(() => _phoneError = 'رقم الجوال مسجل مسبقاً');
+        return;
+      }
+      final newUser = AppUser(
+        id: '${appUsers.length + 1}',
+        name: name,
+        phone: phone,
+        password: password,
+      );
+      appUsers.add(newUser);
+      currentUser = newUser;
+    } else {
+      final matchedUser = appUsers
+          .where((val) => val.phone == phone && val.password == password)
+          .firstOrNull;
+      if (matchedUser == null) {
+        setState(() => _passwordError = 'بيانات الدخول غير صحيحة');
+        return;
+      }
+      currentUser = matchedUser;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const MainNavigation()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.cream,
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Center(
+    return GestureDetector(
+      onTap: _unfocus,
+      behavior: HitTestBehavior.translucent,
+      child: Scaffold(
+        backgroundColor: AppColors.cream,
+        body: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
             child: Column(
@@ -199,6 +258,7 @@ class _LoginState extends State<Login> {
                         const SizedBox(height: 8),
                         TextField(
                           controller: _nameController,
+                          textInputAction: TextInputAction.next,
                           decoration: _inputDecoration(
                             hint: 'أدخل اسمك',
                             error: _nameError,
@@ -223,6 +283,7 @@ class _LoginState extends State<Login> {
                       TextField(
                         controller: _phoneController,
                         keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
                         ],
@@ -249,8 +310,10 @@ class _LoginState extends State<Login> {
                       TextField(
                         controller: _passwordController,
                         obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _submit(),
                         decoration: _inputDecoration(
-                          hint: 'password',
+                          hint: 'كلمة المرور',
                           error: _passwordError,
                           prefixIcon: const Icon(
                             Icons.lock_outline_rounded,
@@ -275,72 +338,7 @@ class _LoginState extends State<Login> {
                         width: double.infinity,
                         height: 56,
                         child: ElevatedButton(
-                          onPressed: () {
-                            final name = _nameController.text.trim();
-                            final phone = _phoneController.text.trim();
-                            final password = _passwordController.text.trim();
-
-                            setState(() {
-                              _nameError = _isNewAccount && name.isEmpty
-                                  ? 'الحقل فارغ، يرجى كتابة الاسم'
-                                  : null;
-                              _phoneError = phone.isEmpty
-                                  ? 'الحقل فارغ، يرجى كتابة رقم الجوال'
-                                  : (phone.length != 10
-                                        ? 'رقم الجوال يجب أن يكون 10 أرقام'
-                                        : null);
-                              _passwordError = password.isEmpty
-                                  ? 'الحقل فارغ، يرجى كتابة كلمة المرور'
-                                  : null;
-                            });
-
-                            if (_nameError != null ||
-                                _phoneError != null ||
-                                _passwordError != null) {
-                              return;
-                            }
-
-                            if (_isNewAccount) {
-                              final exists = appUsers.any(
-                                (val) => val.phone == phone,
-                              );
-                              if (exists) {
-                                setState(
-                                  () => _phoneError = 'رقم الجوال مسجل مسبقاً',
-                                );
-                                return;
-                              }
-                              final newUser = AppUser(
-                                name: name,
-                                phone: phone,
-                                password: password,
-                              );
-                              appUsers.add(newUser);
-                              currentUser = newUser;
-                            } else {
-                              final matchedUser = appUsers
-                                  .where(
-                                    (val) =>
-                                        val.phone == phone &&
-                                        val.password == password,
-                                  )
-                                  .firstOrNull;
-                              if (matchedUser == null) {
-                                setState(() {
-                                  _passwordError = 'بيانات الدخول غير صحيحة';
-                                });
-                                return;
-                              }
-                              currentUser = matchedUser;
-                            }
-
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const MainNavigation(),
-                              ),
-                            );
-                          },
+                          onPressed: _submit,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.navy,
                             foregroundColor: Colors.white,
@@ -349,7 +347,7 @@ class _LoginState extends State<Login> {
                             ),
                           ),
                           child: Text(
-                            _isNewAccount ? 'انشاء حساب' : 'تسجيل الدخول',
+                            _isNewAccount ? 'إنشاء حساب' : 'تسجيل الدخول',
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

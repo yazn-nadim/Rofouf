@@ -14,6 +14,19 @@ class _CartPageState extends State<CartPage> {
   int get totalCount => borrowingCart.fold(0, (sum, item) => sum + item.count);
 
   @override
+  void initState() {
+    super.initState();
+    for (final item in borrowingCart) {
+      if (item.book.quantity <= 0) {
+        item.count = 0;
+      } else if (item.count > item.book.quantity) {
+        item.count = item.book.quantity;
+      }
+    }
+    borrowingCart.removeWhere((item) => item.count <= 0);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.cream,
@@ -41,23 +54,19 @@ class _CartPageState extends State<CartPage> {
         ],
       ),
       body: borrowingCart.isEmpty
-          ? Center(
+          ? const Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 96,
-                      height: 96,
-                      child: const Icon(
-                        Icons.remove_shopping_cart_rounded,
-                        size: 44,
-                        color: AppColors.textMuted,
-                      ),
+                    Icon(
+                      Icons.remove_shopping_cart_rounded,
+                      size: 48,
+                      color: AppColors.textMuted,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
+                    SizedBox(height: 16),
+                    Text(
                       'السلة فارغة حالياً',
                       style: TextStyle(
                         color: AppColors.textMuted,
@@ -65,8 +74,8 @@ class _CartPageState extends State<CartPage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    const Text(
+                    SizedBox(height: 6),
+                    Text(
                       'أضف الكتب التي تريد استعارتها من صفحة التفاصيل',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.textMuted),
@@ -155,19 +164,15 @@ class _CartPageState extends State<CartPage> {
                                         if (item.count < item.book.quantity) {
                                           setState(() => item.count++);
                                         } else {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            const SnackBar(
-                                              backgroundColor: AppColors.navy,
-                                              content: Text(
-                                                'وصلت للكمية المتاحة من هذا الكتاب',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                                const SnackBar(
+                                                  backgroundColor: AppColors.navy,
+                                                  content: Text(
+                                                    'وصلت للكمية المتاحة من هذا الكتاب',
+                                                  ),
                                                 ),
-                                              ),
-                                            ),
-                                          );
+                                              );
                                         }
                                       }),
                                     ],
@@ -228,8 +233,7 @@ class _CartPageState extends State<CartPage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (_) =>
-                                            const BorrowItems(fromCart: true),
+                                        builder: (_) => const BorrowItems(),
                                       ),
                                     ).then((_) => setState(() {}));
                                   },

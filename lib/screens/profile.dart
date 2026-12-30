@@ -1,7 +1,7 @@
-import 'package:final_project/screens/my_orders.dart';
 import 'package:final_project/core/app_colors.dart';
 import 'package:final_project/models/app_user.dart';
 import 'package:final_project/screens/login.dart';
+import 'package:final_project/screens/my_orders.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -13,24 +13,8 @@ class Profile extends StatefulWidget {
 }
 
 class _ProfileState extends State<Profile> {
-  late final TextEditingController _nameController;
-  late final TextEditingController _phoneController;
-
-  @override
-  void initState() {
-    super.initState();
-    _nameController = TextEditingController(text: currentUser?.name ?? '');
-    _phoneController = TextEditingController(text: currentUser?.phone ?? '');
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _phoneController.dispose();
-    super.dispose();
-  }
-
   void _showSnack(String message, Color bgColor) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message, style: const TextStyle(color: Colors.white)),
@@ -40,8 +24,10 @@ class _ProfileState extends State<Profile> {
   }
 
   void _openEditDialog() {
-    _nameController.text = currentUser?.name ?? '';
-    _phoneController.text = currentUser?.phone ?? '';
+    FocusScope.of(context).unfocus();
+    final nameController = TextEditingController(text: currentUser?.name ?? '');
+    final phoneController =
+        TextEditingController(text: currentUser?.phone ?? '');
 
     showDialog(
       context: context,
@@ -55,7 +41,8 @@ class _ProfileState extends State<Profile> {
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
-              controller: _nameController,
+              controller: nameController,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'الاسم',
                 border: OutlineInputBorder(),
@@ -63,8 +50,9 @@ class _ProfileState extends State<Profile> {
             ),
             const SizedBox(height: 16),
             TextField(
-              controller: _phoneController,
+              controller: phoneController,
               keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(
                 labelText: 'رقم الجوال',
@@ -83,8 +71,8 @@ class _ProfileState extends State<Profile> {
           ),
           ElevatedButton(
             onPressed: () {
-              final newName = _nameController.text.trim();
-              final newPhone = _phoneController.text.trim();
+              final newName = nameController.text.trim();
+              final newPhone = phoneController.text.trim();
 
               if (newName.isEmpty) {
                 _showSnack('يرجى ادخال الاسم', AppColors.danger);
@@ -92,6 +80,13 @@ class _ProfileState extends State<Profile> {
               }
               if (newPhone.length != 10) {
                 _showSnack('رقم الجوال يجب أن يكون 10 أرقام', AppColors.danger);
+                return;
+              }
+              final duplicate = appUsers.any(
+                (u) => u.phone == newPhone && u != currentUser,
+              );
+              if (duplicate) {
+                _showSnack('رقم الجوال مسجل مسبقاً', AppColors.danger);
                 return;
               }
               if (currentUser != null) {
@@ -156,125 +151,132 @@ class _ProfileState extends State<Profile> {
         ? currentName.trim()[0]
         : 'u';
 
-    return Scaffold(
-      backgroundColor: AppColors.cream,
-      appBar: AppBar(
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      behavior: HitTestBehavior.translucent,
+      child: Scaffold(
         backgroundColor: AppColors.cream,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          'الملف الشخصي',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppColors.navy,
-            fontSize: 20,
+        appBar: AppBar(
+          backgroundColor: AppColors.cream,
+          elevation: 0,
+          centerTitle: true,
+          title: const Text(
+            'الملف الشخصي',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppColors.navy,
+              fontSize: 20,
+            ),
           ),
         ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                children: [
-                  CircleAvatar(
-                    radius: 44,
-                    backgroundColor: AppColors.navy,
-                    child: Text(
-                      initialLetter,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 34,
-                        fontWeight: FontWeight.bold,
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 28,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 44,
+                      backgroundColor: AppColors.navy,
+                      child: Text(
+                        initialLetter,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 34,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    currentName,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    currentPhone,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      onPressed: _openEditDialog,
-                      icon: const Icon(
-                        Icons.edit_note_rounded,
-                        size: 20,
+                    const SizedBox(height: 16),
+                    Text(
+                      currentName,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
                         color: AppColors.navy,
                       ),
-                      label: const Text(
-                        'تعديل الملف الشخصي',
-                        style: TextStyle(
-                          color: AppColors.navy,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
-                        ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      currentPhone,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
                       ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: AppColors.borderStrong),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    ),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: _openEditDialog,
+                        icon: const Icon(
+                          Icons.edit_note_rounded,
+                          size: 20,
+                          color: AppColors.navy,
+                        ),
+                        label: const Text(
+                          'تعديل الملف الشخصي',
+                          style: TextStyle(
+                            color: AppColors.navy,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: AppColors.borderStrong),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            _actionButton(
-              label: 'طلباتي',
-              icon: Icons.receipt_long_rounded,
-              accentColor: AppColors.rust,
-              borderColor: AppColors.borderStrong,
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MyOrders()),
-              ),
-            ),
-            const SizedBox(height: 30),
-            _actionButton(
-              label: 'تسجيل الخروج',
-              icon: Icons.logout_rounded,
-              accentColor: AppColors.logoutRed,
-              borderColor: AppColors.logoutBorder,
-              onPressed: () {
-                currentUser = null;
-                Navigator.pushAndRemoveUntil(
+              const SizedBox(height: 16),
+              _actionButton(
+                label: 'طلباتي',
+                icon: Icons.receipt_long_rounded,
+                accentColor: AppColors.rust,
+                borderColor: AppColors.borderStrong,
+                onPressed: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const Login()),
-                  (_) => false,
-                );
-              },
-            ),
-          ],
+                  MaterialPageRoute(builder: (_) => const MyOrders()),
+                ),
+              ),
+              const SizedBox(height: 30),
+              _actionButton(
+                label: 'تسجيل الخروج',
+                icon: Icons.logout_rounded,
+                accentColor: AppColors.logoutRed,
+                borderColor: AppColors.logoutBorder,
+                onPressed: () {
+                  currentUser = null;
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const Login()),
+                    (_) => false,
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
